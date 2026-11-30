@@ -1,3 +1,16 @@
 {
-  "files": {}
+  "files": {
+    "nhsd-primary-care-domain-refsets-palcare_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/palcare_cod/20250912",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/palcare_cod/20250912/",
+      "downloaded_at": "2026-11-30 11:50:00.625383+00:00Z",
+      "sha": "96f81a349e09755fe87a4bc10de9a49b4af2127a"
+    },
+    "opensafely-ethnicity-snomed-0removed.csv": {
+      "id": "opensafely/ethnicity-snomed-0removed/2e641f61",
+      "url": "https://www.opencodelists.org/codelist/opensafely/ethnicity-snomed-0removed/2e641f61/",
+      "downloaded_at": "2026-11-30 11:50:00.764233+00:00Z",
+      "sha": "8b849b5b785d80306e488d0109640c8c1d2da01b"
+    }
+  }
 }
