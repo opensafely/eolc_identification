@@ -19,7 +19,6 @@ Run locally against dummy data with:
         --output output/dataset.csv.gz
 """
 
-
 # ---------------------------------------------------------------------------
 # OUTPUT: one row per patient. Columns in output order:
 #
@@ -34,7 +33,6 @@ Run locally against dummy data with:
 #
 # -- Registration --
 # registered_1yr_before_death       bool     Continuously registered for 1 year before death
-# practice_id                       int      Pseudonymised practice ID at death
 # region                            str      Practice NUTS1 region
 # stp                               str      Practice STP/ICB code
 #
@@ -49,22 +47,25 @@ Run locally against dummy data with:
 #                                            stroke | hiv | other
 #
 # -- Condition mentioned anywhere on death certificate --
-# cod_any_cancer                    bool
-# cod_any_heart_disease             bool
-# cod_any_renal_disease             bool
-# cod_any_liver_disease             bool
-# cod_any_respiratory_disease       bool
-# cod_any_neurodegenerative_disease bool
-# cod_any_dementia                  bool
-# cod_any_stroke                    bool
-# cod_any_hiv                       bool
+# cod_any_<group>                   bool     One column per Murtagh group above (not other)
 #
 # -- Palliative care identification (GP record, PALCARE_COD) --
-# has_palliative_code               bool     Any palliative care code on/before death
-# first_palliative_date             date     Earliest palliative care code (null if none)
-# last_palliative_date              date     Most recent palliative care code (null if none)
+# has_palliative_code               bool     Any PALCARE_COD code on/before death
+# first_palliative_date             date     Earliest palliative care code (blank if none)
+# last_palliative_date              date     Most recent palliative care code (blank if none)
 # first_palliative_code             SNOMED   Code of earliest palliative care event
-# days_first_palliative_to_death    int      Days from first code to death (null if none)
+# days_first_palliative_to_death    int      Days from first code to death (blank if none)
+#
+# -- End of life advance care plan (1095151000000107; subset of PALCARE_COD) --
+# has_acp                           bool     ACP code on/before death
+# first_acp_date                    date     Earliest ACP code (blank if none)
+# days_first_acp_to_death           int      Days from first ACP code to death (blank if none)
+#
+# -- Gold Standards Framework (8 stage codes; subset of PALCARE_COD) --
+# has_gsf                           bool     Any GSF stage code on/before death
+# first_gsf_date                    date     Earliest GSF code (blank if none)
+# days_first_gsf_to_death           int      Days from first GSF code to death (blank if none)
+# latest_gsf_stage                  str      Most recent GSF stage before death (blank if none)
 #
 # -- Demographics (at date of death) --
 # age_at_death                      int      Age in years
@@ -77,6 +78,8 @@ Run locally against dummy data with:
 # imd_quintile                      str      1 (most deprived) ... 5 (least deprived) | unknown
 # rural_urban                       int      Rural-urban classification (1-8)
 # care_home                         bool     Address possibly matched to a care home
+#
+# In the CSV, booleans are T/F and nulls are blank.
 # ---------------------------------------------------------------------------
 
 from ehrql import case, create_dataset, when, years
@@ -89,8 +92,11 @@ from ehrql.tables.tpp import (
 )
 
 from codelists.codelists import (
+    advance_care_plan_codes,
     ethnicity_codes,
     external_or_sudden_exclusions,
+    gsf_codes,
+    gsf_stages,
     murtagh_all,
     murtagh_categories,
     murtagh_groups,
@@ -133,7 +139,6 @@ dataset.registered_1yr_before_death = practice_registrations.spanning(
     date_of_death - years(1), date_of_death
 ).exists_for_patient()
 
-dataset.practice_id = registration_at_death.practice_pseudo_id
 dataset.region = registration_at_death.practice_nuts1_region_name
 dataset.stp = registration_at_death.practice_stp
 
@@ -199,6 +204,34 @@ dataset.first_palliative_code = first_palliative.snomedct_code
 # Days between first palliative care code and death (null if never coded).
 # Bin this at analysis stage once the "early identification" cut-off is agreed.
 dataset.days_first_palliative_to_death = (date_of_death - first_palliative.date).days
+
+# ---------------------------------------------------------------------------
+# End of life advance care plan (ACP) and Gold Standards Framework (GSF)
+# Both are subsets of PALCARE_COD, so has_palliative_code is True for anyone
+# with either. ehrQL columns hold one type, so "date or False" is stored as
+# a boolean flag plus a date that is blank (null) when there is no code.
+# ---------------------------------------------------------------------------
+
+acp_events = clinical_events.where(
+    clinical_events.snomedct_code.is_in(advance_care_plan_codes)
+).where(clinical_events.date.is_on_or_before(date_of_death))
+first_acp = acp_events.sort_by(clinical_events.date).first_for_patient()
+
+dataset.has_acp = acp_events.exists_for_patient()
+dataset.first_acp_date = first_acp.date
+dataset.days_first_acp_to_death = (date_of_death - first_acp.date).days
+
+gsf_events = clinical_events.where(
+    clinical_events.snomedct_code.is_in(gsf_codes)
+).where(clinical_events.date.is_on_or_before(date_of_death))
+first_gsf = gsf_events.sort_by(clinical_events.date).first_for_patient()
+last_gsf = gsf_events.sort_by(clinical_events.date).last_for_patient()
+
+dataset.has_gsf = gsf_events.exists_for_patient()
+dataset.first_gsf_date = first_gsf.date
+dataset.days_first_gsf_to_death = (date_of_death - first_gsf.date).days
+# Most recent GSF stage recorded before death
+dataset.latest_gsf_stage = last_gsf.snomedct_code.to_category(gsf_stages)
 
 # ---------------------------------------------------------------------------
 # Demographics (at date of death)

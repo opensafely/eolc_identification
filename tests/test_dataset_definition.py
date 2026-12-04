@@ -10,7 +10,10 @@ from datetime import date
 import sys
 from pathlib import Path
 
-from analysis.dataset_definition import dataset
+# Make analysis/ importable when this file lives in tests/
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "analysis"))
+
+from analysis.dataset_definition import dataset  # noqa: E402
 
 REG = {"start_date": date(2000, 1, 1), "end_date": None, "practice_pseudo_id": 1}
 
@@ -31,6 +34,10 @@ _raw_test_data = {
             "has_palliative_code": True,
             "days_first_palliative_to_death": 100,
             "age_band": "80-89",
+            "has_acp": False,
+            "first_acp_date": None,
+            "has_gsf": False,
+            "latest_gsf_stage": None,
         },
     },
     # Pneumonia underlying, dementia contributory: intermediate only
@@ -108,6 +115,29 @@ _raw_test_data = {
             "murtagh_maximal": True,
             "underlying_cause_missing": True,
             "underlying_murtagh_group": "other",
+        },
+    },
+    # GSF stage 1 then prognostic indicator D, plus an ACP; a GSF code
+    # recorded AFTER death must be ignored
+    8: {
+        "patients": [{"date_of_birth": date(1945, 1, 1), "sex": "female"}],
+        "practice_registrations": [REG],
+        "ons_deaths": [{"date": date(2025, 3, 1), "underlying_cause_of_death": "J449"}],
+        "clinical_events": [
+            {"date": date(2024, 9, 1), "snomedct_code": "518901000000101"},
+            {"date": date(2025, 2, 20), "snomedct_code": "845771000000107"},
+            {"date": date(2025, 3, 5), "snomedct_code": "518941000000103"},
+            {"date": date(2024, 11, 1), "snomedct_code": "1095151000000107"},
+        ],
+        "expected_in_population": True,
+        "expected_columns": {
+            "has_acp": True,
+            "first_acp_date": date(2024, 11, 1),
+            "days_first_acp_to_death": 120,
+            "has_gsf": True,
+            "first_gsf_date": date(2024, 9, 1),
+            "days_first_gsf_to_death": 181,
+            "latest_gsf_stage": "Prognostic indicator D (red): days",
         },
     },
 }

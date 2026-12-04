@@ -134,3 +134,26 @@ ethnicity_codes = codelist_from_csv(
     column="snomedcode",
     category_column="Grouping_6",
 )
+
+# ---------------------------------------------------------------------------
+# Specific palliative care codes, defined locally (single codes / short lists)
+# NB: all of these are ALSO in PALCARE_COD, so they are subsets of
+# has_palliative_code in the dataset.
+# ---------------------------------------------------------------------------
+
+# Has end of life advance care plan
+advance_care_plan_codes = ["1095151000000107"]
+
+# Gold Standards Framework (GSF) supportive care stages and prognostic
+# indicator stages: code -> short stage label (used with .to_category())
+gsf_stages = {
+    "518901000000101": "Supportive care 1: advancing disease",
+    "518941000000103": "Supportive care 2: increasing decline",
+    "519041000000106": "Supportive care 3C: weeks prognosis",
+    "519061000000107": "Supportive care 3D: days prognosis",
+    "845701000000104": "Prognostic indicator A (blue): year plus",
+    "845721000000108": "Prognostic indicator B (green): months",
+    "845751000000103": "Prognostic indicator C (yellow): weeks",
+    "845771000000107": "Prognostic indicator D (red): days",
+}
+gsf_codes = list(gsf_stages)
