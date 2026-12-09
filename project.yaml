@@ -1,5 +1,5 @@
 version: '5.0'
-
+ 
 actions:
   generate_dataset:
     run: ehrql:v1 generate-dataset analysis/dataset_definition.py
@@ -7,7 +7,7 @@ actions:
     outputs:
       highly_sensitive:
         dataset: output/dataset.csv.gz
-
+ 
   # Exact counts, for viewing in the secure environment only.
   # NEVER request release of output/descriptives_raw/.
   describe_cohort_raw:
@@ -17,7 +17,7 @@ actions:
       moderately_sensitive:
         tables: output/descriptives_raw/*.csv
         figures: output/descriptives_raw/*.png
-
+ 
   # # Disclosure controlled (redact <=7, round to nearest 5).
   # # These are the files to request for release.
   # describe_cohort:
@@ -27,3 +27,25 @@ actions:
   #     moderately_sensitive:
   #       tables: output/descriptives/*.csv
   #       figures: output/descriptives/*.png
+
+  # Identification metrics and their breakdowns.
+  # Exact counts, for viewing in the secure environment only.
+  # NEVER request release of output/breakdowns_raw/.
+  analysis_breakdowns_raw:
+    run: python:v2 analysis/breakdowns.py --no-sdc
+    needs: [generate_dataset]
+    outputs:
+      moderately_sensitive:
+        tables: output/breakdowns_raw/*.csv
+        figures: output/breakdowns_raw/*.png
+ 
+  # # Disclosure controlled (redact <=7, round to nearest 5).
+  # # These are the files to request for release.
+  # analysis_breakdowns:
+  #   run: python:v2 analysis/breakdowns.py
+  #   needs: [generate_dataset]
+  #   outputs:
+  #     moderately_sensitive:
+  #       tables: output/breakdowns/*.csv
+  #       figures: output/breakdowns/*.png
+ 
