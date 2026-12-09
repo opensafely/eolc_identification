@@ -2,7 +2,28 @@ version: '5.0'
 
 actions:
   generate_dataset:
-    run: ehrql:v1 generate-dataset analysis/dataset_definition.py --output output/dataset.csv.gz
+    run: ehrql:v1 generate-dataset analysis/dataset_definition.py
+      --output output/dataset.csv.gz
     outputs:
       highly_sensitive:
         dataset: output/dataset.csv.gz
+
+  # Exact counts, for viewing in the secure environment only.
+  # NEVER request release of output/descriptives_raw/.
+  describe_cohort_raw:
+    run: python:v2 analysis/descriptives.py --no-sdc
+    needs: [generate_dataset]
+    outputs:
+      moderately_sensitive:
+        tables: output/descriptives_raw/*.csv
+        figures: output/descriptives_raw/*.png
+
+  # # Disclosure controlled (redact <=7, round to nearest 5).
+  # # These are the files to request for release.
+  # describe_cohort:
+  #   run: python:v2 analysis/descriptives.py
+  #   needs: [generate_dataset]
+  #   outputs:
+  #     moderately_sensitive:
+  #       tables: output/descriptives/*.csv
+  #       figures: output/descriptives/*.png
